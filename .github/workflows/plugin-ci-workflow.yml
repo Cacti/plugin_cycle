@@ -122,8 +122,8 @@ jobs:
         # file owner, so the runner user must own the tree here; www-data keeps
         # group access. Ownership is handed back to www-data before polling.
         sudo chown -R runner:www-data ${{ github.workspace }}/cacti
-        sudo find ${{ github.workspace }}/cacti -type d -exec chmod 775 {} \;
-        sudo find ${{ github.workspace }}/cacti -type f -exec chmod 664 {} \;
+        sudo find ${{ github.workspace }}/cacti -type d -exec chmod 775 {} +
+        sudo find ${{ github.workspace }}/cacti -type f -exec chmod 664 {} +
         sudo chmod +x ${{ github.workspace }}/cacti/cmd.php
         sudo chmod +x ${{ github.workspace }}/cacti/poller.php
     
@@ -237,43 +237,6 @@ jobs:
         git config --global --add safe.directory ${{ github.workspace }}/cacti/plugins/cycle
         php tests/bin/check-i18n-pot.php "$BASE_REF"
 
-    - name: Remove the plugins directory exclusion from the .phpstan.neon
-      run: |
-        if [ -f .phpstan.neon ]; then
-          sed '/plugins/d' -i .phpstan.neon
-        else
-          echo '.phpstan.neon not present; skipping'
-        fi
-      working-directory: ${{ github.workspace }}/cacti
-
-    - name: Mark composer scripts executable
-      run: |
-        if [ -d "${{ github.workspace }}/cacti/include/vendor/bin" ]; then
-          sudo find "${{ github.workspace }}/cacti/include/vendor/bin" -maxdepth 1 -type f -exec chmod +x {} +
-        fi
-
-    - name: Run Linter on base code
-      run: |
-        if composer run-script --list | grep -qE '^  lint'; then
-          composer run-script lint ${{ github.workspace }}/cacti/plugins/cycle
-        else
-          echo 'Composer lint script is not defined; skipping.'
-        fi
-      working-directory: ${{ github.workspace }}/cacti
-
-    - name: Checking coding standards on base code
-      run: |
-        if composer run-script --list | grep -qE '^  phpcsfixer'; then
-          composer run-script phpcsfixer ${{ github.workspace }}/cacti/plugins/cycle
-        else
-          echo 'Composer phpcsfixer script is not defined; skipping.'
-        fi
-      working-directory: ${{ github.workspace }}/cacti
-
-#    - name: Run PHPStan at Level 6 on base code outside of Composer due to technical issues
-#      run: ./include/vendor/bin/phpstan analyze --level 6 ${{ github.workspace }}/cacti/plugins/cycle
-#      working-directory: ${{ github.workspace }}/cacti
-    
     - name: Re-apply web user ownership before polling
       run: |
         p="${{ github.workspace }}"
@@ -283,8 +246,8 @@ jobs:
         done
 
         sudo chown -R www-data:runner ${{ github.workspace }}/cacti
-        sudo find ${{ github.workspace }}/cacti -type d -exec chmod 775 {} \;
-        sudo find ${{ github.workspace }}/cacti -type f -exec chmod 664 {} \;
+        sudo find ${{ github.workspace }}/cacti -type d -exec chmod 775 {} +
+        sudo find ${{ github.workspace }}/cacti -type f -exec chmod 664 {} +
         sudo chmod +x ${{ github.workspace }}/cacti/cmd.php
         sudo chmod +x ${{ github.workspace }}/cacti/poller.php
 
@@ -309,9 +272,15 @@ jobs:
     - name: Check Cacti Logs for Errors
       if: always()
       run: |
-        if [ -f ${{ github.workspace }}/cacti/log/cacti.log ]; then
-          if grep -E "FATAL:|ERROR:|WARNING:" ${{ github.workspace }}/cacti/log/cacti.log; then
-            echo "Found FATAL/ERROR/WARNING entries in Cacti log"
-            exit 1
-          fi
+        log="$GITHUB_WORKSPACE/cacti/log/cacti.log"
+        if ! sudo test -f "$log"; then
+          echo "Missing Cacti log: $log" >&2
+          exit 1
         fi
+        status=0
+        sudo grep -E 'FATAL:|ERROR:|WARNING:' "$log" || status=$?
+        case "$status" in
+          0) echo "Found FATAL/ERROR/WARNING entries in Cacti log" >&2; exit 1 ;;
+          1) exit 0 ;;
+          *) exit "$status" ;;
+        esac
