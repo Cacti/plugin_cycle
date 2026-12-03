@@ -41,20 +41,11 @@ cycle_set_defaults();
 
 validate_request_vars();
 
-switch(get_request_var('action')) {
-	case 'save':
-		save_settings();
-
-		break;
-	case 'graphs':
-		cycle_graphs();
-
-		break;
-	default:
-		cycle();
-
-		break;
-}
+match (get_request_var('action')) {
+	'save' => save_settings(),
+	'graphs' => cycle_graphs(),
+	default => cycle(),
+};
 
 /**
  * Computes the current graph timespan (start/end times) for the selected
