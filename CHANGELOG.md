@@ -4,6 +4,7 @@ Documentation update (unreleased): Refresh README release/source compatibility,
 installation guidance and source-checked behavior.
 
 --- develop ---
+* dev: Batch permission changes in plugin CI and fail the log check when the Cacti log is missing or unreadable. Remove unsupported Composer quality steps from the Cacti 1.2.x fixture.
 * dev: Run the CI poller with the shared runner group so RRD files and structured directories pass permission verification
 * feature: Extend the Graph Width options up to 1500 pixels (adding 800-1500 in 100 pixel increments)
 * dev: Relocate `functions.php` to `includes/functions.php` and convert every `include`/`include_once` to `require`/`require_once` for fail-fast loading
