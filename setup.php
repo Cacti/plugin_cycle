@@ -139,7 +139,10 @@ function cycle_check_upgrade(): void {
 	}
 
 	$current = $info['version'];
-	$old     = db_fetch_row("SELECT * FROM plugin_config WHERE directory='cycle'");
+	$old     = db_fetch_row_prepared('SELECT *
+		FROM plugin_config
+		WHERE directory = ?',
+		['cycle']);
 
 	if (cacti_sizeof($old) && $current != $old['version']) {
 		// if the plugin is installed and/or active
@@ -155,26 +158,40 @@ function cycle_check_upgrade(): void {
 			api_plugin_register_realm('cycle', 'cycle.php,cycle_ajax.php', 'Plugin -> Cycle Graphs', 1);
 
 			// get the realm id's and change from old to new
-			$user  = db_fetch_cell("SELECT id FROM plugin_realms WHERE file='cycle.php'") + 100;
-			$users = db_fetch_assoc('SELECT user_id FROM user_auth_realm WHERE realm_id=42');
+			$user  = db_fetch_cell_prepared('SELECT id
+				FROM plugin_realms
+				WHERE file = ?',
+				['cycle.php']) + 100;
+			$users = db_fetch_assoc_prepared('SELECT user_id
+				FROM user_auth_realm
+				WHERE realm_id = ?',
+				[42]);
 
 			if (cacti_sizeof($users)) {
 				foreach ($users as $u) {
-					db_execute('INSERT INTO user_auth_realm
-						(realm_id, user_id) VALUES (' . $user . ', ' . $u['user_id'] . ')
-						ON DUPLICATE KEY UPDATE realm_id=VALUES(realm_id)');
-					db_execute('DELETE FROM user_auth_realm
-						WHERE user_id=' . $u['user_id'] . '
-						AND realm_id=' . $user);
+					db_execute_prepared('INSERT INTO user_auth_realm
+						(realm_id, user_id) VALUES (?, ?)
+						ON DUPLICATE KEY UPDATE realm_id=VALUES(realm_id)',
+						[$user, $u['user_id']]);
+					db_execute_prepared('DELETE FROM user_auth_realm
+						WHERE user_id = ?
+						AND realm_id = ?',
+						[$u['user_id'], $user]);
 				}
 			}
 		}
 
 		// update the plugin information
-		$id = db_fetch_cell("SELECT id FROM plugin_config WHERE directory='cycle'");
+		$id = db_fetch_cell_prepared('SELECT id
+			FROM plugin_config
+			WHERE directory = ?',
+			['cycle']);
 
 		// remove legacy hook
-		db_execute('DELETE FROM plugin_hooks WHERE name="cycle" AND hook="config_form"');
+		db_execute_prepared('DELETE FROM plugin_hooks
+			WHERE name = ?
+			AND hook = ?',
+			['cycle', 'config_form']);
 
 		db_execute_prepared('UPDATE plugin_config
 			SET name = ?, author = ?, webpage = ?, version = ?
@@ -432,9 +449,9 @@ function cycle_show_tab(): void {
 
 	if (api_user_realm_auth('cycle.php')) {
 		if (substr_count($_SERVER['REQUEST_URI'], 'cycle.php')) {
-			print '<a href="' . $config['url_path'] . 'plugins/cycle/cycle.php"><img src="' . $config['url_path'] . 'plugins/cycle/images/tab_cycle_down.gif" alt="' . __('Cycle', 'cycle') . '"></a>';
+			print '<a href="' . $config['url_path'] . 'plugins/cycle/cycle.php"><img src="' . $config['url_path'] . 'plugins/cycle/images/tab_cycle_down.gif" alt="' . __esc('Cycle', 'cycle') . '"></a>';
 		} else {
-			print '<a href="' . $config['url_path'] . 'plugins/cycle/cycle.php"><img src="' . $config['url_path'] . 'plugins/cycle/images/tab_cycle.gif" alt="' . __('Cycle', 'cycle') . '"></a>';
+			print '<a href="' . $config['url_path'] . 'plugins/cycle/cycle.php"><img src="' . $config['url_path'] . 'plugins/cycle/images/tab_cycle.gif" alt="' . __esc('Cycle', 'cycle') . '"></a>';
 		}
 	}
 }

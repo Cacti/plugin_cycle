@@ -28,7 +28,7 @@ beforeEach(function () {
 
 it('keeps the custom graph list when wrapping pagination', function () {
 	$sql_calls = [];
-	cycle_test_mock_db('db_fetch_assoc', function () {
+	cycle_test_mock_db('db_fetch_assoc_prepared', function () {
 		return true;
 	}, function ($sql) use (&$sql_calls) {
 		$sql_calls[] = $sql;
@@ -39,7 +39,7 @@ it('keeps the custom graph list when wrapping pagination', function () {
 	get_next_graphid(2, '', 0, 0);
 
 	$wrap_queries = array_filter($sql_calls, function ($sql) {
-		return strpos($sql, 'gl.id>=20') === false;
+		return strpos($sql, 'gl.id >= ?') === false;
 	});
 
 	expect($wrap_queries)->not->toBeEmpty();
@@ -52,7 +52,7 @@ it('keeps the custom graph list when wrapping pagination', function () {
 it('matches no graphs when the custom list contains no numeric ids', function () {
 	test_set_config_option('cycle_custom_graphs_list', 'invalid');
 	$sql_calls = [];
-	cycle_test_mock_db('db_fetch_assoc', function () {
+	cycle_test_mock_db('db_fetch_assoc_prepared', function () {
 		return true;
 	}, function ($sql) use (&$sql_calls) {
 		$sql_calls[] = $sql;
@@ -71,7 +71,7 @@ it('matches no graphs when the custom list contains no numeric ids', function ()
 
 it('uses the first matching graph when the requested current graph is outside the selection', function () {
 	$GLOBALS['id'] = 5;
-	cycle_test_mock_db('db_fetch_assoc', function () {
+	cycle_test_mock_db('db_fetch_assoc_prepared', function () {
 		return true;
 	}, function ($sql) {
 		if (strpos($sql, 'ORDER BY gl.id ASC') !== false && strpos($sql, 'LIMIT 0, 2') !== false) {
@@ -106,7 +106,7 @@ it('keeps the graph tree filter when previous-page pagination wraps', function (
 		['local_graph_id' => 20, 'title_cache' => 'Last'],
 	];
 	$sql_calls = [];
-	cycle_test_mock_db('db_fetch_assoc', function () {
+	cycle_test_mock_db('db_fetch_assoc_prepared', function () {
 		return true;
 	}, function ($sql) use (&$sql_calls) {
 		$sql_calls[] = $sql;
@@ -118,7 +118,7 @@ it('keeps the graph tree filter when previous-page pagination wraps', function (
 			];
 		}
 
-		if (strpos($sql, 'gl.id<10') !== false) {
+		if (strpos($sql, 'gl.id < ?') !== false) {
 			return [];
 		}
 
@@ -142,7 +142,7 @@ it('keeps the graph tree filter when previous-page pagination wraps', function (
 	get_next_graphid(2, '', 1, 0);
 
 	$underflow_queries = array_filter($sql_calls, function ($sql) {
-		return strpos($sql, 'ORDER BY id DESC') !== false && strpos($sql, 'gl.id<10') === false;
+		return strpos($sql, 'ORDER BY id DESC') !== false && strpos($sql, 'gl.id < ?') === false;
 	});
 
 	expect($underflow_queries)->not->toBeEmpty();
@@ -152,4 +152,28 @@ it('keeps the graph tree filter when previous-page pagination wraps', function (
 	}
 
 	expect($GLOBALS['prev_graph_id'])->toBe(10);
+});
+
+it('binds the starting graph id and title filter instead of embedding them', function () {
+	$calls  = [];
+	$filter = "x' OR '1'='1";
+	cycle_test_mock_db('db_fetch_assoc_prepared', function () {
+		return true;
+	}, function ($sql, $params) use (&$calls) {
+		$calls[] = [$sql, $params];
+
+		return [];
+	});
+
+	get_next_graphid(2, $filter, 0, 0);
+
+	expect($calls)->not->toBeEmpty();
+
+	foreach ($calls as [$sql, $params]) {
+		expect($sql)->not->toContain($filter);
+		expect($sql)->toContain('gtg.title_cache RLIKE ?');
+		expect($params)->toContain($filter);
+	}
+
+	expect($calls[0][1])->toBe([20, $filter]);
 });

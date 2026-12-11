@@ -59,9 +59,9 @@ it('re-registers hooks and updates plugin_config when an installed plugin versio
 	$realBase = $GLOBALS['config']['base_path'];
 	$info     = plugin_cycle_version();
 
-	cycle_test_mock_db('db_fetch_row', 'plugin_config', array('version' => '0.0.0', 'status' => '1'));
-	cycle_test_mock_db('db_fetch_cell', 'plugin_realms', '5');
-	cycle_test_mock_db('db_fetch_cell', 'plugin_config', '42');
+	cycle_test_mock_db('db_fetch_row_prepared', 'plugin_config', array('version' => '0.0.0', 'status' => '1'));
+	cycle_test_mock_db('db_fetch_cell_prepared', 'plugin_realms', '5');
+	cycle_test_mock_db('db_fetch_cell_prepared', 'plugin_config', '42');
 
 	// Sandbox base_path (a copy of the real INFO keeps the asserted params
 	// identical) so the upgrade-time prune runs against a throwaway tree.

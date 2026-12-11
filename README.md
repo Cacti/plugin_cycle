@@ -10,7 +10,7 @@ This README describes the `develop` source branch.
 
 | Code | Plugin version | Minimum Cacti declared in `INFO` |
 | --- | --- | --- |
-| [Source branch](https://github.com/Cacti/plugin_cycle/blob/develop/INFO) | 4.3 | 1.2.29 |
+| [Source branch](https://github.com/Cacti/plugin_cycle/blob/develop/INFO) | 5.0 | 1.2.29 |
 | [Published v4.1](https://github.com/Cacti/plugin_cycle/releases/tag/v4.1) | 4.1 | 1.1.22 |
 
 Use the published release’s assets and tagged documentation when installing that
