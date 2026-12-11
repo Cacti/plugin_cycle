@@ -91,7 +91,7 @@ it('re-registers hooks and updates plugin_config when an installed plugin versio
 	expect($updates[0]['params'])->toBe(array($info['longname'], $info['author'], $info['homepage'], $info['version'], '42'));
 });
 
-it('moves pre-1.0 realm grants with prepared statements on upgrade', function () {
+it('moves pre-1.0 realm grants to the current realm on upgrade', function () {
 	$realBase = $GLOBALS['config']['base_path'];
 
 	cycle_test_mock_db('db_fetch_row_prepared', 'plugin_config', array('version' => '0.8', 'status' => '0'));
@@ -114,6 +114,8 @@ it('moves pre-1.0 realm grants with prepared statements on upgrade', function ()
 	}));
 
 	expect($realm_calls)->toHaveCount(2);
+	expect($realm_calls[0]['sql'])->toContain('INSERT INTO user_auth_realm');
 	expect($realm_calls[0]['params'])->toBe(array(105, '3'));
-	expect($realm_calls[1]['params'])->toBe(array('3', 105));
+	expect($realm_calls[1]['sql'])->toContain('DELETE FROM user_auth_realm');
+	expect($realm_calls[1]['params'])->toBe(array('3', 42));
 });

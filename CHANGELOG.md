@@ -16,6 +16,7 @@
 * issue: Save the filter with POST instead of GET, which caused save failures
 * issue: Avoid PHP 8 errors from `strlen()` on null strings
 * issue: Skip the upgrade check with a logged error, instead of failing, when the plugin INFO file is missing or malformed
+* issue: Move a pre-1.0 install's Cycle permissions to the current realm on upgrade, removing the legacy realm grant rather than the new one
 * issue: Remove files that earlier versions shipped but no longer use (the root `cycle.js` and `functions.php`, legacy locale files and `.travis.yml`), plus the development-only `tests/` tree, when the plugin is upgraded
 * issue: Bind the cycle text domain on the Cycle tab, correct the pt-PT plural forms and remove the orphan `ka.mo` catalog
 * issue: Use PHP 8 syntax; the plugin now requires PHP 8.2 or later

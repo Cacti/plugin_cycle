@@ -176,7 +176,7 @@ function cycle_check_upgrade(): void {
 					db_execute_prepared('DELETE FROM user_auth_realm
 						WHERE user_id = ?
 						AND realm_id = ?',
-						[$u['user_id'], $user]);
+						[$u['user_id'], 42]);
 				}
 			}
 		}
