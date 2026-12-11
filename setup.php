@@ -158,14 +158,20 @@ function cycle_check_upgrade(): void {
 			api_plugin_register_realm('cycle', 'cycle.php,cycle_ajax.php', 'Plugin -> Cycle Graphs', 1);
 
 			// get the realm id's and change from old to new
-			$user  = db_fetch_cell_prepared('SELECT id
+			$realm_id = (int) db_fetch_cell_prepared('SELECT id
 				FROM plugin_realms
-				WHERE file = ?',
-				['cycle.php']) + 100;
-			$users = db_fetch_assoc_prepared('SELECT user_id
+				WHERE plugin = ?
+				AND FIND_IN_SET(?, file)
+				ORDER BY id
+				LIMIT 1',
+				['cycle', 'cycle.php']);
+
+			// Without the new realm, leave the legacy grants in place
+			$users = $realm_id > 0 ? db_fetch_assoc_prepared('SELECT user_id
 				FROM user_auth_realm
 				WHERE realm_id = ?',
-				[42]);
+				[42]) : [];
+			$user  = $realm_id + 100;
 
 			if (cacti_sizeof($users)) {
 				foreach ($users as $u) {
