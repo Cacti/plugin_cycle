@@ -86,3 +86,30 @@ it('re-registers hooks and updates plugin_config when an installed plugin versio
 	expect($updates)->toHaveCount(1);
 	expect($updates[0]['params'])->toBe(array($info['longname'], $info['author'], $info['homepage'], $info['version'], '42'));
 });
+
+it('moves pre-1.0 realm grants with prepared statements on upgrade', function () {
+	$realBase = $GLOBALS['config']['base_path'];
+
+	cycle_test_mock_db('db_fetch_row_prepared', 'plugin_config', array('version' => '0.8', 'status' => '0'));
+	cycle_test_mock_db('db_fetch_cell_prepared', 'plugin_realms', '5');
+	cycle_test_mock_db('db_fetch_assoc_prepared', 'user_auth_realm', array(array('user_id' => '3')));
+
+	$base = sys_get_temp_dir() . '/cycle-upg-' . uniqid();
+	mkdir($base . '/plugins/cycle', 0777, true);
+	copy($realBase . '/plugins/cycle/INFO', $base . '/plugins/cycle/INFO');
+	$GLOBALS['config']['base_path'] = $base;
+
+	try {
+		cycle_check_upgrade();
+	} finally {
+		$GLOBALS['config']['base_path'] = $realBase;
+	}
+
+	$realm_calls = array_values(array_filter($GLOBALS['__test_db_calls'], function ($call) {
+		return $call['fn'] === 'db_execute_prepared' && stripos($call['sql'], 'user_auth_realm') !== false;
+	}));
+
+	expect($realm_calls)->toHaveCount(2);
+	expect($realm_calls[0]['params'])->toBe(array(105, '3'));
+	expect($realm_calls[1]['params'])->toBe(array('3', 105));
+});

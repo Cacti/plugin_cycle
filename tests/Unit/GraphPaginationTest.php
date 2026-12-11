@@ -177,3 +177,20 @@ it('binds the starting graph id and title filter instead of embedding them', fun
 
 	expect($calls[0][1])->toBe([20, $filter]);
 });
+
+it('binds the leaf and tree ids when collecting tree graphs', function () {
+	$calls = [];
+	cycle_test_mock_db('db_fetch_assoc_prepared', 'FROM graph_tree_items', function ($sql, $params) use (&$calls) {
+		$calls[] = [$sql, $params];
+
+		return [];
+	});
+
+	get_tree_graphs(4, -2);
+	get_tree_graphs(4, 9);
+	get_tree_graphs(4, -1);
+
+	expect(array_column($calls, 1))->toBe([[0, 4], [9, 4], [4]]);
+	expect($calls[0][0])->toContain('parent = ? AND');
+	expect($calls[2][0])->not->toContain('parent');
+});
