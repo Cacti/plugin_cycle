@@ -13,8 +13,8 @@ When generating code for this repository:
 ## Technology Stack
 
 ### Core Technologies
-- **PHP**: 7.4+ (targeting Cacti 1.2.x compatibility)
-- **Platform**: Cacti Plugin Architecture (Cacti 1.1.22+) — automatically cycles through a set of graphs on a console/kiosk display
+- **PHP**: 8.2+ (targeting Cacti 1.2.29+ and develop)
+- **Platform**: Cacti Plugin Architecture (Cacti 1.2.29+) — automatically cycles through a set of graphs on a console/kiosk display
 - **Database**: MySQL/MariaDB via Cacti's DB abstraction layer
 
 ### Key Dependencies

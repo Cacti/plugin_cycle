@@ -417,7 +417,7 @@ function get_next_graphid($graphpp, $filter, $graph_tree, $leaf_id): void {
 		case '1':
 		case '2':
 			$graph_id = (int) $id;
-			$graphpp  = (int) $graphpp;
+			$graphpp  = max(1, (int) $graphpp);
 
 			if ($graph_id <= 0) {
 				$graph_id = 0;
