@@ -9,39 +9,12 @@
 
 // Unit coverage for save_settings() persisting the Save button's fields.
 
-if (!defined('FILTER_VALIDATE_IS_REGEX')) {
-	define('FILTER_VALIDATE_IS_REGEX', 99999);
-}
-
-if (!function_exists('read_user_setting')) {
-	function read_user_setting($name, $default = false, $force = false) {
-		return $default;
-	}
-}
-
-if (!function_exists('validate_store_request_vars')) {
-	function validate_store_request_vars($filters, $sess_prefix = '') {
-	}
-}
-
-if (!function_exists('set_user_setting')) {
-	function set_user_setting($name, $value, $user = -1) {
-		$GLOBALS['__test_user_settings'][$name] = $value;
-	}
-}
-
-if (!function_exists('set_request_var')) {
-	function set_request_var($name, $value) {
-		$GLOBALS['__test_request'][$name] = $value;
-	}
-}
-
 beforeAll(function () {
 	require_once __DIR__ . '/../../includes/functions.php';
 });
 
 beforeEach(function () {
-	$GLOBALS['__test_user_settings'] = [];
+	cycle_test_reset_user_settings();
 	$_REQUEST = [];
 });
 
@@ -68,6 +41,7 @@ it('saves the rotation delay posted by the Save button', function () {
 		'cycle_graphs' => '4',
 		'cycle_legend' => 'on',
 	]);
+	expect(array_column($GLOBALS['__test_validated_request_vars'], 'prefix'))->toBe(['sess_cycle', 'sess_cycle']);
 });
 
 it('does not save settings from a GET request', function () {
@@ -78,6 +52,7 @@ it('does not save settings from a GET request', function () {
 	save_settings();
 
 	expect($GLOBALS['__test_user_settings'])->toBe([]);
+	expect($GLOBALS['__test_validated_request_vars'])->toBe([]);
 });
 
 it('replaces page size and dimension values that are not offered in the toolbar', function () {
