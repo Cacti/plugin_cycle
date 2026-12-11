@@ -4,7 +4,7 @@
 
 When generating code for this repository:
 
-1. **Version Compatibility**: This is a Cacti plugin (`cycle`, "Cycle Graphs", version 4.3) targeting Cacti 1.1.22+
+1. **Version Compatibility**: This is a Cacti plugin (`cycle`, "Cycle Graphs", version 5.0) targeting Cacti 1.2.29+
 2. **Context Files**: Prioritize patterns and standards defined in this file (`AGENTS.md`)
 3. **Codebase Patterns**: When context files don't provide specific guidance, scan the codebase for established patterns
 4. **Architectural Consistency**: Maintain plugin-based architecture extending Cacti core
@@ -13,8 +13,8 @@ When generating code for this repository:
 ## Technology Stack
 
 ### Core Technologies
-- **PHP**: 7.4+ (targeting Cacti 1.2.x compatibility)
-- **Platform**: Cacti Plugin Architecture (Cacti 1.1.22+) — automatically cycles through a set of graphs on a console/kiosk display
+- **PHP**: 8.2+ (targeting Cacti 1.2.29+ and develop)
+- **Platform**: Cacti Plugin Architecture (Cacti 1.2.29+) — automatically cycles through a set of graphs on a console/kiosk display
 - **Database**: MySQL/MariaDB via Cacti's DB abstraction layer
 
 ### Key Dependencies

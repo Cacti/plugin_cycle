@@ -1,23 +1,36 @@
 # ChangeLog
 
-Documentation update (unreleased): Refresh README release/source compatibility,
-installation guidance and source-checked behavior.
+--- 5.0 ---
 
---- develop ---
-* dev: Batch permission changes in plugin CI and fail the log check when the Cacti log is missing or unreadable. Remove unsupported Composer quality steps from the Cacti 1.2.x fixture.
-* dev: Run the CI poller with the shared runner group so RRD files and structured directories pass permission verification
-* feature: Extend the Graph Width options up to 1500 pixels (adding 800-1500 in 100 pixel increments)
-* dev: Relocate `functions.php` to `includes/functions.php` and convert every `include`/`include_once` to `require`/`require_once` for fail-fast loading
-* dev: Measure CI coverage with xdebug instead of pcov so the plugin's own sources are instrumented (pcov auto-scopes to the Composer root and skipped cacti/plugins/, leaving the patch-coverage gate with nothing to measure)
-* dev: Enforce patch coverage of changed lines in CI and remove the inert COMPOSER_ROOT_VERSION env from the Pest step
-* dev: Pin the CI database image and shared test dependencies, disable persisted checkout credentials, and limit workflow permissions and runtime
-* security: Add a version-safe CSP nonce (`plugin_cycle_csp_nonce()`) to every inline `<script>` tag so pages stay compatible with Cacti's Content-Security-Policy nonce enforcement, while falling back cleanly on older Cacti releases that lack the `CactiSecureHeaders` class
-* issue: PHPStan level 8 typing pass and null-safety hardening for a malformed/missing plugin INFO file
-* issue: Prepared statements, PHP 7.4 idioms, and security fixes (PR #27)
-* issue#61: Preserve graph selection and current graph during pagination wraparound
-
-* issue: Save filter uses get method instead of post causing save failures
-* issue: The use of strlen() for null strings causes an error in PHP8+
+* security: Only list and cycle the graph trees the user may view; a request for another tree, or for no tree, now uses the configured default tree or the user's first permitted tree instead of showing that tree's branch titles
+* security: Accept the filter Save action only as a POST request, so a crafted link can no longer overwrite a user's Cycle settings
+* security: Replace graphs per page, column, width, height and delay values that are not offered in the filter toolbar with defaults, so a crafted request cannot render an unbounded number of graphs
+* security: Escape the translated graphs per page and column labels, the "All Levels" and "Top Level" leaf entries, the "No Graphs Found" message and the Cycle tab image text
+* security: Add a version-safe CSP nonce to every inline script so pages work under Cacti's Content-Security-Policy, falling back cleanly on Cacti releases without nonce support
+* security: Use prepared statements, escape request values on output and validate filter input throughout the viewer (PR #27)
+* issue#25: Bind the starting graph id and title filter as prepared statement parameters in the pagination queries, cast graph id lists to integers, and use prepared statements for the tree and upgrade queries
+* issue#61: Keep the custom graph list or tree selection when pagination wraps around, and start from the first matching graph when the current graph is no longer in the selection
+* issue: Save the rotation delay chosen in the filter toolbar, which Save previously ignored
+* issue: Refresh the cycled graphs with the jQuery 4 bundled in Cacti 1.3, which removed `$.parseJSON()`
+* issue: Send a regular expression filter containing `&`, `#` or `+` intact when refreshing the graphs or applying the filter
+* issue: Save the filter with POST instead of GET, which caused save failures
+* issue: Avoid PHP 8 errors from `strlen()` on null strings
+* issue: Skip the upgrade check with a logged error, instead of failing, when the plugin INFO file is missing or malformed
+* issue: Move a pre-1.0 install's Cycle permissions to the registered Cycle realm on upgrade, removing the legacy realm grant rather than the new one, and keep the legacy grants when that realm cannot be found
+* issue: Remove files that earlier versions shipped but no longer use (the root `cycle.js` and `functions.php`, legacy locale files and `.travis.yml`), plus the development-only `tests/` tree, when the plugin is upgraded
+* issue: Bind the cycle text domain on the Cycle tab, correct the pt-PT plural forms and remove the orphan `ka.mo` catalog
+* issue: Use PHP 8 syntax; the plugin now requires PHP 8.2 or later
+* issue: Refresh the README's release and source compatibility and installation guidance
+* feature: Extend the Graph Width options up to 1500 pixels, adding 800 to 1500 in 100 pixel steps
+* feature: Add Ukrainian, Bosnian, Croatian, Serbian and 15 African locale catalogs, so the plugin ships all 42 Cacti locales
+* feature: Show the filter toolbar actions as buttons
+* dev: Move `functions.php` to `includes/functions.php` and `cycle.js` to `js/cycle.js`, and load PHP files with `require`/`require_once` so a missing file fails fast
+* dev: Add a Pest test suite with security, unit and integration coverage, PHPStan level 8 typing and PHPDoc for every function
+* dev: Measure CI coverage with xdebug and enforce patch coverage of changed lines
+* dev: Pin the CI database image, shared test dependencies, GitHub Actions and the reusable i18n validation workflow to fixed versions, disable persisted checkout credentials, and limit workflow permissions and runtime
+* dev: Validate translations and the POT template in CI, and fail CI when the Cacti log is missing, unreadable or contains errors
+* dev: Ship a `manifest.json` file manifest and validate it in CI
+* dev: Normalize line endings to LF and move contributor guidance to `AGENTS.md`
 
 --- 4.3 ---
 

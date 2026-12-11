@@ -76,6 +76,13 @@ $graph_cols = [
  * @return void
  */
 function save_settings(): void {
+	// csrf-magic only validates POST, so a GET must not change settings
+	if (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
+		http_response_code(405);
+
+		return;
+	}
+
 	validate_request_vars();
 
 	if (sizeof($_REQUEST)) {
@@ -85,8 +92,8 @@ function save_settings(): void {
 					set_user_setting('cycle_timespan', get_request_var('timespan'));
 
 					break;
-				case 'refresh':
-					set_user_setting('cycle_delay', get_request_var('refresh'));
+				case 'delay':
+					set_user_setting('cycle_delay', get_request_var('delay'));
 
 					break;
 				case 'graphs':
@@ -196,6 +203,63 @@ function validate_request_vars($force = false): void {
 
 	validate_store_request_vars($filters, 'sess_cycle');
 	// ================= input validation =================
+
+	cycle_normalize_request_vars();
+}
+
+/**
+ * Replaces any graphs-per-page, column, width, height, or delay request
+ * value that is not one of the options offered in the filter toolbar
+ * with a default, so a crafted request cannot make a page render an
+ * unbounded number of graphs or pass a negative SQL LIMIT.
+ *
+ * @return void
+ */
+function cycle_normalize_request_vars(): void {
+	global $graphs_ppage, $graph_cols, $cycle_width, $cycle_height, $page_refresh_interval;
+
+	$limits = [
+		'graphs' => [$graphs_ppage, 4],
+		'cols'   => [$graph_cols, 2],
+		'width'  => [$cycle_width, 400],
+		'height' => [$cycle_height, 100],
+		'delay'  => [$page_refresh_interval, 60],
+	];
+
+	foreach ($limits as $var => [$options, $fallback]) {
+		if (!is_array($options) || !cacti_sizeof($options)) {
+			continue;
+		}
+
+		$value = get_request_var($var);
+
+		if (!is_numeric($value) || !array_key_exists((int) $value, $options)) {
+			set_request_var($var, array_key_exists($fallback, $options) ? $fallback : array_key_first($options));
+		}
+	}
+}
+
+/**
+ * Returns the requested graph tree id when the current user may view that
+ * tree, otherwise the configured default tree when the user may view it,
+ * otherwise the first tree the user may view.
+ *
+ * @param mixed $tree_id   The requested graph_tree.id.
+ * @param array $tree_list The trees the current user may view, as returned
+ *                         by get_allowed_trees().
+ *
+ * @return int The tree id to display, or 0 when the user may view no trees.
+ */
+function cycle_resolve_tree_id($tree_id, array $tree_list): int {
+	$allowed = array_map('intval', array_column($tree_list, 'id'));
+
+	foreach ([$tree_id, read_config_option('cycle_custom_graphs_tree')] as $candidate) {
+		if (is_numeric($candidate) && in_array((int) $candidate, $allowed, true)) {
+			return (int) $candidate;
+		}
+	}
+
+	return cacti_sizeof($allowed) ? $allowed[0] : 0;
 }
 
 /**
@@ -247,30 +311,49 @@ function cycle_set_defaults(): void {
 }
 
 /**
- * Appends the active tree and custom graph constraints to a pagination
- * query, so every pass of get_next_graphid() (forward, wraparound, and
- * previous page) stays inside the configured graph selection.
+ * Builds the WHERE clause and bound parameters for a pagination query, so
+ * every pass of get_next_graphid() (forward, wraparound, and previous page)
+ * stays inside the configured graph selection and regular expression
+ * filter.
  *
- * @param string      $sql_where        The WHERE clause built so far, or ''.
+ * @param string|null $id_operator      Comparison operator applied to the
+ *                                      starting graph id ('>=' or '<'), or
+ *                                      null for no starting point.
+ * @param int         $graph_id         The starting graph id.
+ * @param string      $filter           Regular expression matched against
+ *                                      the graph title, or '' for none.
  * @param array       $local_graph_ids  Graph ids from the selected tree or
  *                                      leaf; empty when tree selection is
  *                                      not active.
- * @param string|null $custom_graph_ids Comma-separated numeric graph ids
- *                                      from the custom graph list, or null
- *                                      when no custom list applies.
+ * @param array|null  $custom_graph_ids Graph ids from the custom graph list,
+ *                                      or null when no custom list applies.
  *
- * @return string The WHERE clause with the selection constraints appended.
+ * @return array A two element array of the WHERE clause (or '') and its
+ *               bound parameters.
  */
-function cycle_append_graph_selection(string $sql_where, array $local_graph_ids, ?string $custom_graph_ids): string {
-	if (sizeof($local_graph_ids)) {
-		$sql_where .= (strlen($sql_where) ? ' AND' : 'WHERE') . ' gl.id IN(' . implode(',', $local_graph_ids) . ')';
+function cycle_graph_where(?string $id_operator, int $graph_id, string $filter, array $local_graph_ids, ?array $custom_graph_ids): array {
+	$sql_where  = [];
+	$sql_params = [];
+
+	if ($id_operator === '>=' || $id_operator === '<') {
+		$sql_where[]  = "gl.id $id_operator ?";
+		$sql_params[] = $graph_id;
 	}
 
-	if ($custom_graph_ids !== null) {
-		$sql_where .= (strlen($sql_where) ? ' AND' : 'WHERE') . " gl.id IN($custom_graph_ids)";
+	if ($filter != '') {
+		$sql_where[]  = 'gtg.title_cache RLIKE ?';
+		$sql_params[] = $filter;
 	}
 
-	return $sql_where;
+	// Ids come from graph_tree_items or the numeric custom list; cast to int
+	// rather than binding so very large trees stay under the placeholder limit
+	foreach ([$local_graph_ids, $custom_graph_ids ?? []] as $ids) {
+		if (cacti_sizeof($ids)) {
+			$sql_where[] = 'gl.id IN(' . implode(',', array_map('intval', $ids)) . ')';
+		}
+	}
+
+	return [cacti_sizeof($sql_where) ? 'WHERE ' . implode(' AND ', $sql_where) : '', $sql_params];
 }
 
 /**
@@ -333,30 +416,30 @@ function get_next_graphid($graphpp, $filter, $graph_tree, $leaf_id): void {
 		case '0':
 		case '1':
 		case '2':
-			$graph_id = $id;
+			$graph_id = (int) $id;
+			$graphpp  = max(1, (int) $graphpp);
 
 			if ($graph_id <= 0) {
 				$graph_id = 0;
 			}
 
-			$sql_where = "WHERE gl.id>=$graph_id";
-
-			if ($filter != '') {
-				$sql_where .= (strlen($sql_where) ? ' AND' : 'WHERE') . ' gtg.title_cache RLIKE ' . db_qstr($filter);
-			}
-
 			if ($type == 1) {
-				$cases = explode(',', read_config_option('cycle_custom_graphs_list'));
-				sort($cases);
-				$newcase = '';
+				$custom_graph_ids = [];
 
-				foreach ($cases as $case) {
-					$newcase .= (is_numeric($case) ? (strlen($newcase) ? ',' : '') . $case : '');
+				foreach (explode(',', read_config_option('cycle_custom_graphs_list')) as $case) {
+					$case = trim($case);
+
+					if (ctype_digit($case)) {
+						$custom_graph_ids[] = (int) $case;
+					}
 				}
 
-				$custom_graph_ids = strlen($newcase) ? $newcase : '0';
+				sort($custom_graph_ids);
+
+				if (!cacti_sizeof($custom_graph_ids)) {
+					$custom_graph_ids = [0];
+				}
 			} elseif ($type == 2) {
-				$newcase         = '';
 				$graph_data      = get_tree_graphs($graph_tree, $leaf_id);
 				$local_graph_ids = [];
 
@@ -370,7 +453,7 @@ function get_next_graphid($graphpp, $filter, $graph_tree, $leaf_id): void {
 				}
 			}
 
-			$sql_where = cycle_append_graph_selection($sql_where, $local_graph_ids, $custom_graph_ids);
+			[$sql_where, $sql_params] = cycle_graph_where('>=', $graph_id, $filter, $local_graph_ids, $custom_graph_ids);
 
 			$done          = false;
 			$next_found    = false;
@@ -406,7 +489,7 @@ function get_next_graphid($graphpp, $filter, $graph_tree, $leaf_id): void {
 				ORDER BY gl.id ASC
 				LIMIT $start, $graphpp";
 
-				$rows = db_fetch_assoc($sql);
+				$rows = db_fetch_assoc_prepared($sql, $sql_params);
 
 				if (sizeof($rows)) {
 					foreach ($rows as $row) {
@@ -447,14 +530,8 @@ function get_next_graphid($graphpp, $filter, $graph_tree, $leaf_id): void {
 			 * array is fully populated or we run out of graphs.
 			 */
 			if (sizeof($graphs) < $graphpp || $next_graph_id == 0) {
-				$sql_where = '';
-
 				// setup the standard filters less the starting range, in other words start from the first graph
-				if ($filter != '') {
-					$sql_where .= (strlen($sql_where) ? ' AND' : 'WHERE') . ' gtg.title_cache RLIKE ' . db_qstr($filter);
-				}
-
-				$sql_where = cycle_append_graph_selection($sql_where, $local_graph_ids, $custom_graph_ids);
+				[$sql_where, $sql_params] = cycle_graph_where(null, 0, $filter, $local_graph_ids, $custom_graph_ids);
 
 				$start      = 0;
 				$done       = false;
@@ -471,7 +548,7 @@ function get_next_graphid($graphpp, $filter, $graph_tree, $leaf_id): void {
 					ORDER BY gl.id ASC
 					LIMIT $start, $graphpp";
 
-					$rows = db_fetch_assoc($sql);
+					$rows = db_fetch_assoc_prepared($sql, $sql_params);
 
 					if (sizeof($rows)) {
 						foreach ($rows as $row) {
@@ -515,14 +592,7 @@ function get_next_graphid($graphpp, $filter, $graph_tree, $leaf_id): void {
 			 * we reach the $graphpp variable or until we run out of rows.  We
 			 * also have to adjust for underflow in this case.
 			 */
-			$sql_where = "WHERE gl.id < $graph_id";
-
-			// setup the standard filters less the starting range, in other words start from the first graph
-			if ($filter != '') {
-				$sql_where .= (strlen($sql_where) ? ' AND' : 'WHERE') . ' gtg.title_cache RLIKE ' . db_qstr($filter);
-			}
-
-			$sql_where = cycle_append_graph_selection($sql_where, $local_graph_ids, $custom_graph_ids);
+			[$sql_where, $sql_params] = cycle_graph_where('<', (int) $graph_id, $filter, $local_graph_ids, $custom_graph_ids);
 
 			$done    = false;
 			$start   = 0;
@@ -538,7 +608,7 @@ function get_next_graphid($graphpp, $filter, $graph_tree, $leaf_id): void {
 				ORDER BY id DESC
 				LIMIT $start, $graphpp";
 
-				$rows = db_fetch_assoc($sql);
+				$rows = db_fetch_assoc_prepared($sql, $sql_params);
 
 				if (sizeof($rows)) {
 					foreach ($rows as $row) {
@@ -568,13 +638,7 @@ function get_next_graphid($graphpp, $filter, $graph_tree, $leaf_id): void {
 			 * correct size.
 			 */
 			if ($prev_graph_id == 0) {
-				$sql_where = '';
-
-				if ($filter != '') {
-					$sql_where .= (strlen($sql_where) ? ' AND' : 'WHERE') . ' gtg.title_cache RLIKE ' . db_qstr($filter);
-				}
-
-				$sql_where = cycle_append_graph_selection($sql_where, $local_graph_ids, $custom_graph_ids);
+				[$sql_where, $sql_params] = cycle_graph_where(null, 0, $filter, $local_graph_ids, $custom_graph_ids);
 
 				$start = 0;
 				$done  = false;
@@ -589,7 +653,7 @@ function get_next_graphid($graphpp, $filter, $graph_tree, $leaf_id): void {
 					ORDER BY id DESC
 					LIMIT $start, $graphpp";
 
-					$rows = db_fetch_assoc($sql);
+					$rows = db_fetch_assoc_prepared($sql, $sql_params);
 
 					if (sizeof($rows)) {
 						foreach ($rows as $row) {
@@ -645,18 +709,24 @@ function get_tree_graphs($tree_id, $leaf_id): array {
 	$outArray = [];
 
 	if (is_tree_allowed($tree_id)) {
+		$sql_params = [];
+
 		if ($leaf_id == -2) {
-			$sql_leaf = 'parent=0 AND';
+			$sql_leaf     = 'parent = ? AND';
+			$sql_params[] = 0;
 		} elseif ($leaf_id > 0) {
-			$sql_leaf = 'parent=' . $leaf_id . ' AND';
+			$sql_leaf     = 'parent = ? AND';
+			$sql_params[] = (int) $leaf_id;
 		} else {
 			$sql_leaf = '';
 		}
 
-		$sql = 'SELECT *
+		$sql_params[] = (int) $tree_id;
+
+		$items = db_fetch_assoc_prepared('SELECT *
 			FROM graph_tree_items AS gti
-			WHERE ' . $sql_leaf . ' graph_tree_id=' . $tree_id;
-		$items = db_fetch_assoc($sql);
+			WHERE ' . $sql_leaf . ' graph_tree_id = ?',
+			$sql_params);
 
 		if (sizeof($items)) {
 			foreach ($items as $i) {
@@ -669,6 +739,9 @@ function get_tree_graphs($tree_id, $leaf_id): array {
 				}
 			}
 		}
+
+		$hosts  = array_map('intval', $hosts);
+		$graphs = array_map('intval', $graphs);
 
 		if (sizeof($hosts) && sizeof($graphs)) {
 			$graphs = get_allowed_graphs('(h.id IN(' . implode(',', $hosts) . ') OR gl.id IN(' . implode(',', $graphs) . '))');

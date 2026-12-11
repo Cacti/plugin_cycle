@@ -10,12 +10,13 @@ This README describes the `develop` source branch.
 
 | Code | Plugin version | Minimum Cacti declared in `INFO` |
 | --- | --- | --- |
-| [Source branch](https://github.com/Cacti/plugin_cycle/blob/develop/INFO) | 4.3 | 1.2.29 |
+| [Source branch](https://github.com/Cacti/plugin_cycle/blob/develop/INFO) | 5.0 | 1.2.29 |
 | [Published v4.1](https://github.com/Cacti/plugin_cycle/releases/tag/v4.1) | 4.1 | 1.1.22 |
 
 Use the published release’s assets and tagged documentation when installing that
 package. Branch code can include later changes, even when its version number
-matches the release. Cacti’s own PHP and database requirements also apply.
+matches the release. Version 5.0 and later require PHP 8.2 or later; Cacti’s own
+PHP and database requirements also apply.
 
 Install this plugin in **`<cacti-root>/plugins/cycle`**, using the directory
 name `cycle` rather than `plugin_cycle`.

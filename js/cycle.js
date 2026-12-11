@@ -37,7 +37,7 @@ var stime
 var url
 
 var graph_width  = parseInt($(window).width() / $('#cols').val());
-var graph_height = parseInt($('#height') * (graph_width / $('#width').val()));
+var graph_height = parseInt($('#height').val() * (graph_width / $('#width').val()));
 
 $(window).resize(function() {
 	resizeGraphs();
@@ -117,21 +117,26 @@ function loadGraphs(id) {
 		leaf='';
 	}
 
-	strURL = 'cycle.php?action=graphs' +
-		'&id='       + id +
-		'&rfilter='  + $('#rfilter').val() +
-		'&cols='     + $('#cols').val() +
-		'&timespan=' + $('#timespan').val() +
-		'&graphs='   + $('#graphs').val() +
-		'&tree_id='  + tree +
-		'&leaf_id='  + leaf +
-		'&legend='   + $('#legend').is(':checked') +
-		'&width='    + $('#width').val() +
-		'&height='   + $('#height').val() +
-		'&delay='    + $('#delay').val();
+	strURL = 'cycle.php?' + $.param({
+		action:   'graphs',
+		id:       id,
+		rfilter:  $('#rfilter').val(),
+		cols:     $('#cols').val(),
+		timespan: $('#timespan').val(),
+		graphs:   $('#graphs').val(),
+		tree_id:  tree,
+		leaf_id:  leaf,
+		legend:   $('#legend').is(':checked'),
+		width:    $('#width').val(),
+		height:   $('#height').val(),
+		delay:    $('#delay').val()
+	});
 
 	$.get(strURL, function(data) {
-		data = $.parseJSON(data);
+		// $.parseJSON() was removed in jQuery 4
+		if (typeof data === 'string') {
+			data = JSON.parse(data);
+		}
 
 		if (data.image) {
 			image = base64_decode(data.image);
@@ -256,19 +261,21 @@ function applyFilter() {
 		leaf='';
 	}
 
-	strURL = 'cycle.php?action=view' +
-		'&header=false' +
-		'&id='       + nextid +
-		'&rfilter='  + $('#rfilter').val() +
-		'&cols='     + $('#cols').val() +
-		'&timespan=' + $('#timespan').val() +
-		'&graphs='   + $('#graphs').val() +
-		'&tree_id='  + tree +
-		'&leaf_id='  + leaf +
-		'&legend='   + $('#legend').is(':checked') +
-		'&width='    + $('#width').val() +
-		'&height='   + $('#height').val() +
-		'&delay='    + $('#delay').val();
+	strURL = 'cycle.php?' + $.param({
+		action:   'view',
+		header:   'false',
+		id:       nextid,
+		rfilter:  $('#rfilter').val(),
+		cols:     $('#cols').val(),
+		timespan: $('#timespan').val(),
+		graphs:   $('#graphs').val(),
+		tree_id:  tree,
+		leaf_id:  leaf,
+		legend:   $('#legend').is(':checked'),
+		width:    $('#width').val(),
+		height:   $('#height').val(),
+		delay:    $('#delay').val()
+	});
 
 	stopTime();
 	loadPageNoHeader(strURL);

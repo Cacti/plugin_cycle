@@ -1,5 +1,14 @@
 {
-    "tombstones": [],
+    "tombstones": [
+        ".travis.yml",
+        "cycle.js",
+        "functions.php",
+        "locales/LC_MESSAGES/german_germany.mo",
+        "locales/LC_MESSAGES/ka.mo",
+        "locales/po/chinese_china_simplified.po",
+        "locales/po/german_germany.po",
+        "locales/update-pot.sh"
+    ],
     "expected": [
         "AGENTS.md",
         "CHANGELOG.md",

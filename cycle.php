@@ -124,9 +124,7 @@ function cycle_graphs(): void {
 	$width     = get_request_var('width');
 	$height    = get_request_var('height');
 
-	if (empty($tree_id)) {
-		$tree_id = db_fetch_cell('SELECT id FROM graph_tree ORDER BY name LIMIT 1');
-	}
+	$tree_id = cycle_resolve_tree_id($tree_id, $tree_list);
 
 	if (empty($id)) {
 		$id      = -1;
@@ -172,7 +170,7 @@ function cycle_graphs(): void {
 			}
 		}
 	} else {
-		$out = '<h1>' . __('No Graphs Found Matching Criteria', 'cycle') . '</h1>';
+		$out = '<h1>' . __esc('No Graphs Found Matching Criteria', 'cycle') . '</h1>';
 	}
 
 	if ($col_count <= $max_cols) {
@@ -251,12 +249,7 @@ function cycle(): void {
 	$width     = get_request_var('width');
 	$height    = get_request_var('height');
 
-	if (empty($tree_id)) {
-		$tree_id = db_fetch_cell('SELECT id
-			FROM graph_tree
-			ORDER BY name
-			LIMIT 1');
-	}
+	$tree_id = cycle_resolve_tree_id($tree_id, $tree_list);
 
 	if (empty($id)) {
 		$id      = -1;
@@ -316,7 +309,7 @@ function cycle(): void {
 
 		if (get_request_var('graphs') == $key) {
 			print ' selected';
-		} print '>' . $value . '</option>';
+		} print '>' . html_escape($value) . '</option>';
 	}
 	?>
 						</select>
@@ -343,7 +336,7 @@ function cycle(): void {
 
 		if (get_request_var('cols') == $key) {
 			print ' selected';
-		} print '>' . $value . '</option>';
+		} print '>' . html_escape($value) . '</option>';
 	}
 	?>
 						</select>
@@ -399,7 +392,7 @@ function cycle(): void {
 								$html = "<td><select id='tree_id' title='" . __esc('Select Tree to View', 'cycle') . "'>";
 
 								foreach ($tree_list as $tree) {
-									$html .= "<option value='" . $tree['id'] . "'" . ($graph_tree == $tree['id'] ? ' selected' : '') . '>' . html_escape($tree['name']) . '</option>';
+									$html .= "<option value='" . html_escape($tree['id']) . "'" . ($graph_tree == $tree['id'] ? ' selected' : '') . '>' . html_escape($tree['name']) . '</option>';
 								}
 
 								$html .= '</select>';
@@ -414,8 +407,8 @@ function cycle(): void {
 								if (cacti_sizeof($leaves)) {
 									$html .= "<select id='leaf_id' title='" . __esc('Select Tree Leaf to Display', 'cycle') . "'>";
 
-									$html .= "<option value='-1'" . ($leaf_id == -1 ? ' selected' : '') . '>' . __('All Levels', 'cycle') . '</option>';
-									$html .= "<option value='-2'" . ($leaf_id == -2 ? ' selected' : '') . '>' . __('Top Level', 'cycle') . '</option>';
+									$html .= "<option value='-1'" . ($leaf_id == -1 ? ' selected' : '') . '>' . __esc('All Levels', 'cycle') . '</option>';
+									$html .= "<option value='-2'" . ($leaf_id == -2 ? ' selected' : '') . '>' . __esc('Top Level', 'cycle') . '</option>';
 
 									foreach ($leaves as $leaf) {
 										$html .= "<option value='" . html_escape($leaf['id']) . "'" . ($leaf_id == $leaf['id'] ? ' selected' : '') . '>' . html_escape($leaf['title']) . '</option>';

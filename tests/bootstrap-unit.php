@@ -347,6 +347,59 @@ if (!function_exists('isset_request_var')) {
 	}
 }
 
+if (!function_exists('set_request_var')) {
+	function set_request_var($name, $value) {
+		$GLOBALS['__test_request'][$name] = $value;
+	}
+}
+
+if (!defined('FILTER_VALIDATE_IS_REGEX')) {
+	define('FILTER_VALIDATE_IS_REGEX', 99999);
+}
+
+$GLOBALS['__test_user_settings']          = array();
+$GLOBALS['__test_validated_request_vars'] = array();
+
+if (!function_exists('cycle_test_reset_user_settings')) {
+	/**
+	 * Clears the stored user settings and recorded request validations so
+	 * each test starts from Cacti's defaults.
+	 *
+	 * @return void
+	 */
+	function cycle_test_reset_user_settings() {
+		$GLOBALS['__test_user_settings']          = array();
+		$GLOBALS['__test_validated_request_vars'] = array();
+	}
+}
+
+if (!function_exists('read_user_setting')) {
+	function read_user_setting($name, $default = false, $force = false) {
+		return array_key_exists($name, $GLOBALS['__test_user_settings']) ? $GLOBALS['__test_user_settings'][$name] : $default;
+	}
+}
+
+if (!function_exists('set_user_setting')) {
+	function set_user_setting($name, $value, $user = -1) {
+		$GLOBALS['__test_user_settings'][$name] = $value;
+	}
+}
+
+if (!function_exists('validate_store_request_vars')) {
+	/**
+	 * Records the filter definitions a page validates, so tests can assert
+	 * on them; request values are left to test_set_request().
+	 *
+	 * @param array  $filters     Filter definitions keyed by request variable.
+	 * @param string $sess_prefix Session prefix.
+	 *
+	 * @return void
+	 */
+	function validate_store_request_vars($filters, $sess_prefix = '') {
+		$GLOBALS['__test_validated_request_vars'][] = array('filters' => $filters, 'prefix' => $sess_prefix);
+	}
+}
+
 if (!function_exists('get_nfilter_request_var')) {
 	function get_nfilter_request_var($name) {
 		return isset($GLOBALS['__test_request'][$name]) ? $GLOBALS['__test_request'][$name] : '';
