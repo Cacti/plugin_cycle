@@ -25,6 +25,10 @@ beforeEach(function () {
 	$_SERVER['PHP_SELF']                = '/cycle.php';
 });
 
+afterEach(function () {
+	cycle_test_reset_db_mocks();
+});
+
 it('reports the config as always valid', function () {
 	expect(plugin_cycle_check_config())->toBeTrue();
 });

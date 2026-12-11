@@ -14,6 +14,9 @@ beforeAll(function () {
 });
 
 beforeEach(function () {
+	// A leftover plugin_config fixture would otherwise trigger the upgrade
+	// check, and its file prune, against the real checkout
+	cycle_test_reset_db_mocks();
 	cycle_test_reset_user_settings();
 	$_REQUEST = [];
 });
