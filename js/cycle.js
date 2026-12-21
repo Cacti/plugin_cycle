@@ -36,8 +36,8 @@ var newtime
 var stime
 var url
 
-var graph_width  = parseInt($(window).width() / $('#cols').val());
-var graph_height = parseInt($('#height').val() * (graph_width / $('#width').val()));
+var graph_width  = Number.parseInt($(window).width() / $('#cols').val());
+var graph_height = Number.parseInt($('#height').val() * (graph_width / $('#width').val()));
 
 $(window).resize(function() {
 	resizeGraphs();
@@ -48,10 +48,10 @@ function calcage(secs, num1, num2) {
 }
 
 function formattime(secs) {
-	days    = calcage(secs,86400,100000)
-	hours   = calcage(secs,3600,24)
-	minutes = calcage(secs,60,60)
-	seconds = calcage(secs,1,60)
+	let days    = calcage(secs,86400,100000)
+	let hours   = calcage(secs,3600,24)
+	let minutes = calcage(secs,60,60)
+	let seconds = calcage(secs,1,60)
 	newtime = ''
 
 	if (days==1) { newtime=days+' Day ' }
@@ -91,11 +91,11 @@ function stopTime() {
 }
 
 function resizeGraphs() {
-	graph_width  = parseInt(($(window).width() - 60) / $('#cols').val());
+	graph_width  = Number.parseInt(($(window).width() - 60) / $('#cols').val());
 	if (graph_width > $('#width').val()) {
 		graph_width = $('#width').val();
 	}
-	graph_height = parseInt($('#height').val() * (graph_width / $('#width').val()));
+	graph_height = Number.parseInt($('#height').val() * (graph_width / $('#width').val()));
 	$('.cycle_image').css('width', graph_width).css('height', graph_height).css('padding', '3px');
 }
 
@@ -104,6 +104,8 @@ function loadGraphs(id) {
 	if (hadTimer) {
 		stopTime();
 	}
+
+	let tree, leaf;
 
 	if ($('#tree_id').length) {
 		tree=$('#tree_id').val();
@@ -117,7 +119,7 @@ function loadGraphs(id) {
 		leaf='';
 	}
 
-	strURL = 'cycle.php?' + $.param({
+	let strURL = 'cycle.php?' + $.param({
 		action:   'graphs',
 		id:       id,
 		rfilter:  $('#rfilter').val(),
@@ -164,6 +166,8 @@ function loadGraphs(id) {
 }
 
 function saveFilter() {
+	let tree, leaf;
+
 	if ($('#tree_id').length) {
 		tree=$('#tree_id').val();
 	}else{
@@ -241,7 +245,7 @@ function getPrev() {
 }
 
 function clearFilter() {
-	strURL = 'cycle.php?action=view&clear=true&header=false';
+	let strURL = 'cycle.php?action=view&clear=true&header=false';
 	stopTime();
 	loadPageNoHeader(strURL, function() {
 		loadGraphs(current);
@@ -249,6 +253,8 @@ function clearFilter() {
 }
 
 function applyFilter() {
+	let tree, leaf;
+
 	if ($('#tree_id').length) {
 		tree=$('#tree_id').val();
 	}else{
@@ -261,7 +267,7 @@ function applyFilter() {
 		leaf='';
 	}
 
-	strURL = 'cycle.php?' + $.param({
+	let strURL = 'cycle.php?' + $.param({
 		action:   'view',
 		header:   'false',
 		id:       nextid,
