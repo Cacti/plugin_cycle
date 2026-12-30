@@ -1,0 +1,3 @@
+# Web entry point: it includes Cacti's auth.php and needs a session, so a unit
+# process cannot load it and it is never in the coverage report.
+cycle.php
