@@ -37,8 +37,6 @@ require_once('./plugins/cycle/includes/functions.php');
 
 set_default_action();
 
-cycle_set_defaults();
-
 validate_request_vars();
 
 match (get_request_var('action')) {

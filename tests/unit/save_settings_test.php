@@ -83,3 +83,29 @@ it('only resolves graph trees the user may view', function () {
 	expect(cycle_resolve_tree_id('', $trees))->toBe(3);
 	expect(cycle_resolve_tree_id('3', []))->toBe(0);
 });
+
+it('uses the setting of the administrator until the user saves one', function () {
+	test_set_config_option('cycle_graphs', '10');
+	test_set_config_option('cycle_delay', '300');
+	test_set_config_option('cycle_height', '200');
+
+	try {
+		validate_request_vars();
+
+		expect(array_map(fn ($name) => $GLOBALS['__test_validated_request_vars'][0]['filters'][$name]['default'], ['graphs', 'delay', 'height']))->toBe(['10', '300', '200']);
+
+		set_user_setting('cycle_graphs', '4');
+		validate_request_vars();
+
+		expect(array_map(fn ($name) => $GLOBALS['__test_validated_request_vars'][1]['filters'][$name]['default'], ['graphs', 'delay', 'height']))->toBe(['4', '300', '200']);
+	} finally {
+		foreach (['cycle_graphs', 'cycle_delay', 'cycle_height'] as $name) {
+			test_set_config_option($name, '');
+		}
+	}
+});
+
+it('stores nothing for a user who only opens the page', function () {
+	expect(file_get_contents(__DIR__ . '/../../cycle.php'))->not->toContain('cycle_set_defaults')
+		->and(file_get_contents(__DIR__ . '/../../includes/functions.php'))->not->toContain('INTO settings_user');
+});

@@ -162,7 +162,7 @@ function validate_request_vars($force = false): void {
 			],
 		'leaf_id' => [
 			'filter'  => FILTER_VALIDATE_INT,
-			'default' => '-2'
+			'default' => '-2',
 			],
 		'graphs' => [
 			'filter'  => FILTER_VALIDATE_INT,
@@ -260,54 +260,6 @@ function cycle_resolve_tree_id($tree_id, array $tree_list): int {
 	}
 
 	return cacti_sizeof($allowed) ? $allowed[0] : 0;
-}
-
-/**
- * Seeds this plugin's default per-user settings (delay, timespan,
- * columns, graphs, height, width, font, filter, legend, etc.) for the
- * current session user the first time they visit the Cycle page in a
- * session, without overwriting any values the user has already saved.
- * Called from cycle.php's main flow before validating request variables.
- *
- * @return void
- */
-function cycle_set_defaults(): void {
-	$user = $_SESSION['sess_user_id'];
-
-	if (!isset($_SESSION['sess_cycle_defaults'])) {
-		$defaults = [
-			'cycle_delay'              => '60',
-			'cycle_timespan'           => '5',
-			'cycle_columns'            => '2',
-			'cycle_graphs'             => '4',
-			'cycle_height'             => '100',
-			'cycle_width'              => '400',
-			'cycle_font_size'          => '8',
-			'cycle_font_face'          => '',
-			'max_length'               => '100',
-			'cycle_filter'             => '',
-			'cycle_font_color'         => '1',
-			'cycle_legend'             => '',
-			'cycle_custom_graphs_type' => '2'
-		];
-
-		foreach ($defaults as $name => $value) {
-			$current = db_fetch_cell_prepared('SELECT value
-				FROM settings_user
-				WHERE name = ?
-				AND user_id = ?',
-				[$name, $user]);
-
-			if ($current === false) {
-				db_execute_prepared('REPLACE INTO settings_user
-					(user_id, name, value)
-					VALUES (?, ?, ?)',
-					[$user, $name, $value]);
-			}
-		}
-
-		$_SESSION['sess_cycle_defaults'] = true;
-	}
 }
 
 /**
