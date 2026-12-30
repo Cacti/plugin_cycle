@@ -4,6 +4,7 @@
 
 * issue#94: Use the settings of the administrator for users who have not saved their own. Opening Cycle no longer stores the built-in defaults as the user's settings, which hid them. Values stored before this change are kept, because they can not be told from values a user saved. To let existing users follow the administrator's settings, remove them with `DELETE FROM settings_user WHERE name IN ('cycle_delay', 'cycle_timespan', 'cycle_columns', 'cycle_graphs', 'cycle_height', 'cycle_width', 'cycle_legend')`, which also removes the values users saved themselves
 * issue#94: End the graphs where the selected timespan ends, so Previous Day, Week, Month and Year no longer run up to now
+* issue#94: Save the selected tree and leaf with the other settings of the filter toolbar, and show the top level when the leaf does not belong to the tree
 
 --- 5.0 ---
 

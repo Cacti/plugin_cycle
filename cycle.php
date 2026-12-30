@@ -123,6 +123,7 @@ function cycle_graphs(): void {
 	$height    = get_request_var('height');
 
 	$tree_id = cycle_resolve_tree_id($tree_id, $tree_list);
+	$leaf_id = cycle_resolve_leaf_id($leaf_id, $tree_id);
 
 	if (empty($id)) {
 		$id      = -1;
@@ -248,6 +249,7 @@ function cycle(): void {
 	$height    = get_request_var('height');
 
 	$tree_id = cycle_resolve_tree_id($tree_id, $tree_list);
+	$leaf_id = cycle_resolve_leaf_id($leaf_id, $tree_id);
 
 	if (empty($id)) {
 		$id      = -1;

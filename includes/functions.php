@@ -68,8 +68,8 @@ $graph_cols = [
 
 /**
  * Persists the submitted Cycle filter form values (timespan, refresh
- * delay, graphs-per-page, columns, height, width, legend, regex filter)
- * as per-user settings. Invoked from cycle.php's dispatcher when the
+ * delay, graphs-per-page, columns, height, width, legend, regex filter,
+ * tree and leaf) as per-user settings. Invoked from cycle.php's dispatcher when the
  * request's 'action' is 'save', called via the filter toolbar's Save
  * button.
  *
@@ -126,6 +126,16 @@ function save_settings(): void {
 					set_user_setting('cycle_filter', get_request_var('rfilter'));
 
 					break;
+				case 'tree_id':
+					// only the tree mode has a tree and a leaf to select
+					if ((int) get_request_var('tree_id') > 0) {
+						$leaf_id = get_request_var('leaf_id');
+
+						set_user_setting('cycle_tree_id', get_request_var('tree_id'));
+						set_user_setting('cycle_leaf_id', is_numeric($leaf_id) ? $leaf_id : '-2');
+					}
+
+					break;
 			}
 		}
 	}
@@ -158,11 +168,11 @@ function validate_request_vars($force = false): void {
 			],
 		'tree_id' => [
 			'filter'  => FILTER_VALIDATE_INT,
-			'default' => read_config_option('cycle_custom_graphs_tree', $force),
+			'default' => read_user_setting('cycle_tree_id', read_config_option('cycle_custom_graphs_tree', $force), $force),
 			],
 		'leaf_id' => [
 			'filter'  => FILTER_VALIDATE_INT,
-			'default' => '-2',
+			'default' => read_user_setting('cycle_leaf_id', '-2', $force),
 			],
 		'graphs' => [
 			'filter'  => FILTER_VALIDATE_INT,
@@ -260,6 +270,33 @@ function cycle_resolve_tree_id($tree_id, array $tree_list): int {
 	}
 
 	return cacti_sizeof($allowed) ? $allowed[0] : 0;
+}
+
+/**
+ * Returns the requested tree leaf when it belongs to the tree, otherwise the
+ * top level, so a leaf saved or posted for one tree is not looked for in
+ * another.
+ *
+ * @param mixed $leaf_id The requested graph_tree_items.id, -1 for all levels
+ *                       or -2 for the top level.
+ * @param int   $tree_id The graph_tree.id to display.
+ *
+ * @return int The leaf to display, or -1 or -2.
+ */
+function cycle_resolve_leaf_id($leaf_id, int $tree_id): int {
+	$leaf_id = is_numeric($leaf_id) ? (int) $leaf_id : -2;
+
+	if ($leaf_id <= 0) {
+		return $leaf_id == -1 ? -1 : -2;
+	}
+
+	$found = db_fetch_cell_prepared('SELECT id
+		FROM graph_tree_items
+		WHERE id = ?
+		AND graph_tree_id = ?',
+		[$leaf_id, $tree_id]);
+
+	return empty($found) ? -2 : $leaf_id;
 }
 
 /**
