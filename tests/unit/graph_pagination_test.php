@@ -194,3 +194,10 @@ it('binds the leaf and tree ids when collecting tree graphs', function () {
 	expect($calls[0][0])->toContain('parent = ? AND');
 	expect($calls[2][0])->not->toContain('parent');
 });
+
+it('ends the graphs where the selected timespan ends', function () {
+	$source = file_get_contents(__DIR__ . '/../../cycle.php');
+
+	expect($source)->toContain("'&graph_end=' . \$timespan['end_now']")
+		->not->toContain("'&graph_end=' . time()");
+});
