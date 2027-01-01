@@ -37,8 +37,6 @@ require_once('./plugins/cycle/includes/functions.php');
 
 set_default_action();
 
-cycle_set_defaults();
-
 validate_request_vars();
 
 match (get_request_var('action')) {
@@ -54,7 +52,7 @@ match (get_request_var('action')) {
  * cycled graph's image URL.
  *
  * @return array The computed timespan details, including 'begin_now'
- *               (the timespan's start time).
+ *               and 'end_now' (its start and end times).
  */
 function cycle_get_timespan(): array {
 	$timespan        = [];
@@ -125,6 +123,7 @@ function cycle_graphs(): void {
 	$height    = get_request_var('height');
 
 	$tree_id = cycle_resolve_tree_id($tree_id, $tree_list);
+	$leaf_id = cycle_resolve_leaf_id($leaf_id, $tree_id);
 
 	if (empty($id)) {
 		$id      = -1;
@@ -155,7 +154,7 @@ function cycle_graphs(): void {
 				. "<img class='cycle_image' "
 				. "src='../../graph_image.php?image_format=svg&disable_cache=true&local_graph_id="
 				. $graph['graph_id'] . '&rra_id=0&graph_start=' . $timespan['begin_now']
-				. '&graph_end=' . time() . '&graph_width=' . $width . '&graph_height=' . $height
+				. '&graph_end=' . $timespan['end_now'] . '&graph_width=' . $width . '&graph_height=' . $height
 				. ($legend == '' || $legend == 'false' ? '&graph_nolegend=true' : '') . "'>"
 				. '</a></td>';
 
@@ -250,6 +249,7 @@ function cycle(): void {
 	$height    = get_request_var('height');
 
 	$tree_id = cycle_resolve_tree_id($tree_id, $tree_list);
+	$leaf_id = cycle_resolve_leaf_id($leaf_id, $tree_id);
 
 	if (empty($id)) {
 		$id      = -1;

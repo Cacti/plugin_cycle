@@ -83,3 +83,67 @@ it('only resolves graph trees the user may view', function () {
 	expect(cycle_resolve_tree_id('', $trees))->toBe(3);
 	expect(cycle_resolve_tree_id('3', []))->toBe(0);
 });
+
+it('uses the setting of the administrator until the user saves one', function () {
+	test_set_config_option('cycle_graphs', '10');
+	test_set_config_option('cycle_delay', '300');
+	test_set_config_option('cycle_height', '200');
+
+	try {
+		validate_request_vars();
+
+		expect(array_map(fn ($name) => $GLOBALS['__test_validated_request_vars'][0]['filters'][$name]['default'], ['graphs', 'delay', 'height']))->toBe(['10', '300', '200']);
+
+		set_user_setting('cycle_graphs', '4');
+		validate_request_vars();
+
+		expect(array_map(fn ($name) => $GLOBALS['__test_validated_request_vars'][1]['filters'][$name]['default'], ['graphs', 'delay', 'height']))->toBe(['4', '300', '200']);
+	} finally {
+		foreach (['cycle_graphs', 'cycle_delay', 'cycle_height'] as $name) {
+			test_set_config_option($name, '');
+		}
+	}
+});
+
+it('stores nothing for a user who only opens the page', function () {
+	expect(file_get_contents(__DIR__ . '/../../cycle.php'))->not->toContain('cycle_set_defaults')
+		->and(file_get_contents(__DIR__ . '/../../includes/functions.php'))->not->toContain('INTO settings_user');
+});
+
+it('saves the selected tree and leaf, and opens the page with them', function (array $posted, array $saved, array $opened) {
+	$_SERVER['REQUEST_METHOD'] = 'POST';
+	$_REQUEST                  = $posted;
+	test_set_request($_REQUEST);
+	test_set_config_option('cycle_custom_graphs_tree', '7');
+
+	save_settings();
+
+	expect($GLOBALS['__test_user_settings'])->toBe($saved);
+
+	$filters = array_pop($GLOBALS['__test_validated_request_vars'])['filters'];
+
+	expect([$filters['tree_id']['default'], $filters['leaf_id']['default']])->toBe($opened);
+})->with([
+	'a tree and a leaf'      => [['rfilter' => 'core', 'tree_id' => '3', 'leaf_id' => '12'], ['cycle_filter' => 'core', 'cycle_tree_id' => '3', 'cycle_leaf_id' => '12'], ['3', '12']],
+	'all levels'             => [['tree_id' => '3', 'leaf_id' => '-1'], ['cycle_tree_id' => '3', 'cycle_leaf_id' => '-1'], ['3', '-1']],
+	'a tree without leaves'  => [['tree_id' => '3', 'leaf_id' => ''], ['cycle_tree_id' => '3', 'cycle_leaf_id' => '-2'], ['3', '-2']],
+	'a list, without a tree' => [['tree_id' => '', 'leaf_id' => ''], [], ['7', '-2']],
+]);
+
+it('takes the top level for a leaf of another tree', function ($leaf_id, array $found, int $expected) {
+	$asked = [];
+	cycle_test_mock_db('db_fetch_cell_prepared', fn ($sql) => str_contains($sql, 'graph_tree_items'), function ($sql, $params) use (&$asked, $found) {
+		$asked = $params;
+
+		return $found[$params[0]] ?? '';
+	});
+
+	expect(cycle_resolve_leaf_id($leaf_id, 3))->toBe($expected);
+	expect($asked)->toBe((int) $leaf_id > 0 ? [(int) $leaf_id, 3] : []);
+})->with([
+	'its own leaf'       => ['12', [12 => '12'], 12],
+	'of another tree'    => ['13', [12 => '12'], -2],
+	'all levels'         => ['-1', [], -1],
+	'the top level'      => ['-2', [], -2],
+	'no leaf'            => ['', [], -2],
+]);
